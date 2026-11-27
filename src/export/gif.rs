@@ -233,6 +233,13 @@ const TILE: usize = 32;
 /// what's on screen, not the previous frame, keeps slow changes from
 /// accumulating unseen.
 fn delta(shown: &mut [u8], next: &[u8], w: usize, h: usize) -> Option<Delta> {
+    // A zero-sized frame has no tiles to compare and no rectangle to encode; returning
+    // early keeps the tile arithmetic from allocating an empty dirty map and walking it.
+    if w == 0 || h == 0 {
+        return None;
+    }
+    debug_assert_eq!(shown.len(), w * h * 4);
+    debug_assert_eq!(next.len(), w * h * 4);
     let (tw, th) = (w.div_ceil(TILE), h.div_ceil(TILE));
     let mut dirty = vec![false; tw * th];
     for y in 0..h {
@@ -302,6 +309,14 @@ mod tests {
         // two distinct opaque colours must occupy two distinct palette entries
         assert_ne!(f.buffer[0], f.buffer[2]);
         assert_eq!((f.left, f.top), (1, 2));
+    }
+
+    #[test]
+    fn delta_handles_a_zero_sized_frame() {
+        let mut shown: Vec<u8> = Vec::new();
+        assert!(delta(&mut shown, &[], 0, 0).is_none());
+        assert!(delta(&mut shown, &[], 0, 10).is_none());
+        assert!(delta(&mut shown, &[], 10, 0).is_none());
     }
 
     #[test]
