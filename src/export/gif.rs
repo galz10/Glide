@@ -217,7 +217,10 @@ fn quantize(d: &Delta, speed: i32) -> gif::Frame<'static> {
 const THRESHOLD: u8 = 2;
 
 fn changed(a: &[u8], b: &[u8]) -> bool {
-    a[0].abs_diff(b[0]) > THRESHOLD || a[1].abs_diff(b[1]) > THRESHOLD || a[2].abs_diff(b[2]) > THRESHOLD
+    a[3] != b[3]
+        || a[0].abs_diff(b[0]) > THRESHOLD
+        || a[1].abs_diff(b[1]) > THRESHOLD
+        || a[2].abs_diff(b[2]) > THRESHOLD
 }
 
 /// Tile size for change detection: a tile that changed is redrawn whole (so
@@ -299,6 +302,18 @@ mod tests {
         // two distinct opaque colours must occupy two distinct palette entries
         assert_ne!(f.buffer[0], f.buffer[2]);
         assert_eq!((f.left, f.top), (1, 2));
+    }
+
+    #[test]
+    fn delta_notices_a_pixel_that_fades_out() {
+        let (w, h) = (40usize, 40usize);
+        let mut shown = vec![255u8; w * h * 4];
+        let mut next = shown.clone();
+        // same colour, alpha drops to zero: nothing about RGB changed
+        next[(5 * w + 5) * 4 + 3] = 0;
+        let d = delta(&mut shown, &next, w, h).expect("alpha change must be redrawn");
+        assert_eq!((d.x, d.y, d.w, d.h), (0, 0, 32, 32));
+        assert_eq!(d.rgba[(5 * 32 + 5) * 4 + 3], 255);
     }
 
     #[test]
