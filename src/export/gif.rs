@@ -167,7 +167,14 @@ const TRANSPARENT: u8 = 255;
 /// is exact when they use at most 255 colours.
 fn quantize(d: &Delta, speed: i32) -> gif::Frame<'static> {
     use std::collections::HashMap;
-    let opaque: Vec<u8> = d.rgba.chunks_exact(4).filter(|p| p[3] != 0).flatten().copied().collect();
+    // Keep RGBA quads: a flattened RGB stream misaligns both the exact-colour map
+    // below and NeuQuant, which reads four bytes per pixel.
+    let opaque: Vec<u8> = d
+        .rgba
+        .chunks_exact(4)
+        .filter(|p| p[3] != 0)
+        .flat_map(|p| p.iter().copied())
+        .collect();
     let mut exact: HashMap<[u8; 3], u8> = HashMap::new();
     let mut overflow = false;
     for p in opaque.chunks_exact(4) {
@@ -289,6 +296,8 @@ mod tests {
         assert_eq!(&pal[c0..c0 + 3], &[10, 20, 30]);
         let c2 = f.buffer[2] as usize * 3;
         assert_eq!(&pal[c2..c2 + 3], &[200, 100, 50]);
+        // two distinct opaque colours must occupy two distinct palette entries
+        assert_ne!(f.buffer[0], f.buffer[2]);
         assert_eq!((f.left, f.top), (1, 2));
     }
 
