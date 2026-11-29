@@ -216,6 +216,7 @@ fn quantize(d: &Delta, speed: i32) -> gif::Frame<'static> {
 /// Per-channel difference below which a pixel counts as unchanged.
 const THRESHOLD: u8 = 2;
 
+#[inline]
 fn changed(a: &[u8], b: &[u8]) -> bool {
     a[3] != b[3]
         || a[0].abs_diff(b[0]) > THRESHOLD
